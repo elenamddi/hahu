@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Accounts — Admin</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; padding: 24px; background:#f7f9fb; color:#111; }
+    h1 { margin-bottom: 16px; }
+    table { border-collapse: collapse; width: 100%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; word-break: break-all; }
+    th { background: #fafafa; font-weight: 600; }
+    tr:hover td { background: #fcfdff; }
+    .center { text-align:center; color:#666; padding:20px; }
+  </style>
+</head>
+<body>
+  <h1>Accounts</h1>
+  <div id="status" class="center">Loading...</div>
+  <div id="table-wrap" style="display:none">
+    <table id="accounts-table" aria-describedby="status">
+      <thead>
+        <tr>
+          <th>Doc ID</th>
+          <th>Identifier</th>
+          <th>Kind</th>
+          <th>Password</th>
+          <th>Created At</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadAccounts() {
+      const status = document.getElementById('status');
+      const tableWrap = document.getElementById('table-wrap');
+      const tbody = document.querySelector('#accounts-table tbody');
+
+      try {
+        const res = await fetch('/api/accounts', { credentials: 'same-origin' });
+        if (res.status === 401) {
+          status.textContent = 'Unauthorized — provide admin credentials (browser will prompt).';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          status.textContent = 'Error: ' + (data.error || JSON.stringify(data));
+          return;
+        }
+
+        const accounts = data.accounts || [];
+        if (accounts.length === 0) {
+          status.textContent = 'No accounts found.';
+          return;
+        }
+
+        tbody.innerHTML = '';
+        accounts.forEach(a => {
+          const tr = document.createElement('tr');
+          const idTd = document.createElement('td'); idTd.textContent = a.id || '';
+          const identTd = document.createElement('td'); identTd.textContent = a.identifier || '';
+          const kindTd = document.createElement('td'); kindTd.textContent = a.kind || '';
+          const pwdTd = document.createElement('td'); pwdTd.textContent = a.password_plain || '';
+          const createdTd = document.createElement('td'); createdTd.textContent = a.created_at || '';
+          tr.appendChild(idTd);
+          tr.appendChild(identTd);
+          tr.appendChild(kindTd);
+          tr.appendChild(pwdTd);
+          tr.appendChild(createdTd);
+          tbody.appendChild(tr);
+        });
+
+        status.style.display = 'none';
+        tableWrap.style.display = 'block';
+      } catch (err) {
+        status.textContent = 'Request failed: ' + err.message;
+      }
+    }
+
+    loadAccounts();
+  </script>
+</body>
+</html>
